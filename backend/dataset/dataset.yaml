@@ -1,0 +1,43 @@
+path: C:/Users/lasya/Desktop/match-giver/backend/dataset
+train: images/train
+val: images/val
+nc: 38
+names:
+  0: backpack
+  1: bag
+  2: biscuit packet
+  3: blanket
+  4: book
+  5: bottle
+  6: bowl
+  7: canned food
+  8: cap
+  9: chair
+  10: cup
+  11: dress
+  12: headphones
+  13: jacket
+  14: jeans
+  15: keyboard
+  16: knife
+  17: laptop
+  18: monitor
+  19: mouse
+  20: notebook
+  21: pants
+  22: pen
+  23: pencil
+  24: phone
+  25: ruler
+  26: shirt
+  27: shoes
+  28: slippers
+  29: sofa
+  30: sports ball
+  31: sweater
+  32: table
+  33: teddy bear
+  34: test_item
+  35: toy car
+  36: tshirt
+  37: wheelchair

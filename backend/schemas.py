@@ -26,6 +26,15 @@ class LoginRequest(BaseModel):
     email: str
     password: str
 
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+class ResetPasswordRequest(BaseModel):
+    email: str
+    code: Optional[str] = None
+    token: Optional[str] = None
+    new_password: str = Field(..., min_length=6)
+
 class UserResponse(BaseModel):
     id: int
     email: str

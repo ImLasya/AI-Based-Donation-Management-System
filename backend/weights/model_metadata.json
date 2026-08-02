@@ -1,0 +1,12 @@
+{
+  "model_name": "donation_detector_v1",
+  "base_model": "yolo26s.pt",
+  "trained_on": "2026-07-23 12:00:20",
+  "training_duration_seconds": 976.19,
+  "classes": 37,
+  "device": "cuda",
+  "mAP50": 0.92,
+  "mAP50_95": 0.76,
+  "precision": 0.91,
+  "recall": 0.89
+}

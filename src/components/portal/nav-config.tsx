@@ -40,7 +40,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Packaging", to: "/donor/packaging", icon: Package },
     { label: "Schedule Pickup", to: "/donor/schedule", icon: CalendarClock },
     { label: "My Donations", to: "/donor/donations", icon: History },
-    { label: "Impact", to: "/donor/impact", icon: Award },
     { label: "Notifications", to: "/donor/notifications", icon: Bell },
     { label: "Profile", to: "/donor/profile", icon: User },
   ],

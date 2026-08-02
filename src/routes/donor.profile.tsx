@@ -4,7 +4,6 @@ import { PageHeader, SectionCard } from "@/components/shared/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/context/AppContext";
 import { userService } from "@/services";
 import { toast } from "sonner";
@@ -76,17 +75,10 @@ function Profile() {
     }
   };
 
-  const channels = [
-    "Email notifications",
-    "SMS notifications",
-    "WhatsApp notifications",
-    "In-app notifications",
-  ];
-
   return (
     <DashboardShell role="donor">
-      <PageHeader title="Profile & Settings" subtitle="Manage your account and preferences." />
-      <form className="grid gap-6 lg:grid-cols-2" onSubmit={handleSubmit}>
+      <PageHeader title="Profile & Settings" subtitle="Manage your account details." />
+      <form className="max-w-2xl space-y-6" onSubmit={handleSubmit}>
         <SectionCard title="Personal Information">
           <div className="space-y-4">
             <div>
@@ -145,21 +137,7 @@ function Profile() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Notification Preferences">
-          <div className="space-y-4">
-            {channels.map((c) => (
-              <div key={c} className="flex items-center justify-between">
-                <Label className="font-normal">{c}</Label>
-                <Switch defaultChecked={!c.includes("WhatsApp")} />
-              </div>
-            ))}
-            <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-              SMS & WhatsApp delivery connect to Twilio in the backend integration.
-            </p>
-          </div>
-        </SectionCard>
-
-        <div className="flex items-center gap-3 lg:col-span-2">
+        <div className="flex items-center gap-3">
           <Button type="submit" disabled={saving} className="gap-2">
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {saving ? "Saving…" : "Save changes"}

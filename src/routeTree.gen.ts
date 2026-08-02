@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as NgoRouteImport } from './routes/ngo'
 import { Route as LoginRouteImport } from './routes/login'
@@ -49,6 +50,11 @@ import { Route as NgoDemandsNewRouteImport } from './routes/ngo.demands.new'
 import { Route as DonorTrackIdRouteImport } from './routes/donor.track.$id'
 import { Route as DonorMatchesIdRouteImport } from './routes/donor.matches.$id'
 
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -257,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/ngo': typeof NgoRouteWithChildren
   '/register': typeof RegisterRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/ngos': typeof AdminNgosRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/ngo': typeof NgoRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/ngos': typeof AdminNgosRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/ngo': typeof NgoRouteWithChildren
   '/register': typeof RegisterRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/ngos': typeof AdminNgosRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/ngo'
     | '/register'
+    | '/reset-password'
     | '/admin/analytics'
     | '/admin/dashboard'
     | '/admin/ngos'
@@ -421,6 +431,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/ngo'
+    | '/reset-password'
     | '/admin/analytics'
     | '/admin/dashboard'
     | '/admin/ngos'
@@ -461,6 +472,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/ngo'
     | '/register'
+    | '/reset-password'
     | '/admin/analytics'
     | '/admin/dashboard'
     | '/admin/ngos'
@@ -503,10 +515,18 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   NgoRoute: typeof NgoRouteWithChildren
   RegisterRoute: typeof RegisterRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -905,6 +925,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   NgoRoute: NgoRouteWithChildren,
   RegisterRoute: RegisterRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

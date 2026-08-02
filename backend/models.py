@@ -30,8 +30,8 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     email_notifications_enabled = Column(Boolean, default=True, server_default='true', nullable=False)
     inapp_notifications_enabled = Column(Boolean, default=True, server_default='true', nullable=False)
-    password_reset_token = Column(String(256), nullable=True, index=True)
-    password_reset_expires = Column(DateTime(timezone=True), nullable=True)
+    reset_code = Column(String(100), nullable=True)
+    reset_code_expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

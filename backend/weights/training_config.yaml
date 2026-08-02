@@ -1,0 +1,18 @@
+model_name: donation_detector_v1
+base_model: yolo26s.pt
+seed: 42
+deterministic: true
+epochs: 100
+patience: 20
+imgsz: 640
+confidence_threshold: 0.35
+device: cuda
+optimizer: auto
+augmentations:
+  mosaic: 1.0
+  mixup: 0.15
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  fliplr: 0.5
+  scale: 0.5

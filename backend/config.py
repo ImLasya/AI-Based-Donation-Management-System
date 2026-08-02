@@ -10,9 +10,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
 
     # YOLO Object Detection
+    YOLO_BASE_MODEL: str = "yolo26s.pt"
     YOLO_MODEL_NAME: str = "yolo26s.pt"
     YOLO_MODEL_PATH: Optional[str] = None
-    YOLO_CONFIDENCE_THRESHOLD: float = 0.25
+    YOLO_CONFIDENCE_THRESHOLD: float = 0.35
 
     # SMTP Email Settings — pydantic reads these directly from .env
     SMTP_HOST: Optional[str] = None

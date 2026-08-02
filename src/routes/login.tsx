@@ -1,9 +1,17 @@
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, HeartHandshake } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, HeartHandshake, KeyRound, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { useApp } from "@/context/AppContext";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -33,6 +41,108 @@ function Login() {
   const [errors, setErrors] = useState<{ email?: string; password?: string; submit?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const [activeRole, setActiveRole] = useState<"donor" | "ngo" | "admin" | null>(null);
+
+  // Forgot Password States
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotStep, setForgotStep] = useState<"request" | "reset">("request");
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+  const [forgotSuccess, setForgotSuccess] = useState("");
+
+  const handleOpenForgot = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setForgotEmail(email);
+    setForgotStep("request");
+    setForgotError("");
+    setForgotSuccess("");
+    setResetCode("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setForgotOpen(true);
+  };
+
+  const handleRequestCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError("");
+    setForgotSuccess("");
+
+    if (!forgotEmail.trim() || !/\S+@\S+\.\S+/.test(forgotEmail)) {
+      setForgotError("Please enter a valid email address.");
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+      const res = await fetch(`${apiBase}/api/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: forgotEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Failed to send reset code.");
+      }
+
+      toast.success("Verification code sent! Check your email inbox.");
+      setForgotSuccess("If an account exists, a 6-digit verification code was sent.");
+      setForgotStep("reset");
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : "Failed to send verification code.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError("");
+    setForgotSuccess("");
+
+    if (!resetCode.trim()) {
+      setForgotError("Please enter the 6-digit verification code.");
+      return;
+    }
+    if (!newPassword || newPassword.length < 6) {
+      setForgotError("Password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setForgotError("Passwords do not match.");
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+      const res = await fetch(`${apiBase}/api/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: forgotEmail.trim(),
+          code: resetCode.trim(),
+          new_password: newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Failed to reset password.");
+      }
+
+      toast.success("Password reset successfully! You can now sign in.");
+      setEmail(forgotEmail.trim());
+      setPassword(newPassword);
+      setForgotOpen(false);
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : "Failed to reset password.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   const selectRole = (role: "donor" | "ngo" | "admin") => {
     setActiveRole(role);
@@ -230,16 +340,13 @@ function Login() {
               <div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Link
-                    to="/login"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert("Password reset functionality is not configured.");
-                    }}
-                    className="text-sm font-medium text-primary hover:underline"
+                  <button
+                    type="button"
+                    onClick={handleOpenForgot}
+                    className="text-sm font-medium text-primary hover:underline cursor-pointer bg-transparent border-0 p-0"
                   >
                     Forgot password?
-                  </Link>
+                  </button>
                 </div>
                 <div className="relative mt-1">
                   <Input
@@ -317,6 +424,150 @@ function Login() {
           </p>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl font-bold">
+              <KeyRound className="h-5 w-5 text-primary" />
+              {forgotStep === "request" ? "Reset your password" : "Enter verification code"}
+            </DialogTitle>
+            <DialogDescription>
+              {forgotStep === "request"
+                ? "Enter your registered email address and we'll send you a 6-digit verification code."
+                : `Enter the verification code sent to ${forgotEmail} and choose your new password.`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {forgotError && (
+            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-medium text-destructive">
+              {forgotError}
+            </div>
+          )}
+
+          {forgotSuccess && forgotStep === "reset" && (
+            <div className="rounded-lg border border-primary/20 bg-primary/10 p-3 text-xs font-medium text-primary flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {forgotSuccess}
+            </div>
+          )}
+
+          {forgotStep === "request" ? (
+            <form onSubmit={handleRequestCode} className="space-y-4 pt-2">
+              <div>
+                <Label htmlFor="forgot-email">Email Address</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  className="mt-1"
+                  required
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setForgotOpen(false)}
+                  disabled={forgotLoading}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={forgotLoading}>
+                  {forgotLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Send Reset Code"
+                  )}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleResetPassword} className="space-y-4 pt-2">
+              <div>
+                <Label htmlFor="reset-code">6-Digit Verification Code</Label>
+                <Input
+                  id="reset-code"
+                  type="text"
+                  placeholder="e.g. 123456"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value)}
+                  maxLength={6}
+                  className="mt-1 font-mono tracking-widest text-center text-lg"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="new-password">New Password</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  placeholder="At least 6 characters"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="confirm-password">Confirm New Password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  placeholder="Re-enter new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1"
+                  required
+                />
+              </div>
+
+              <div className="flex justify-between items-center pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setForgotStep("request")}
+                  disabled={forgotLoading}
+                  className="text-xs"
+                >
+                  <ArrowLeft className="mr-1 h-3.5 w-3.5" />
+                  Back
+                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setForgotOpen(false)}
+                    disabled={forgotLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={forgotLoading}>
+                    {forgotLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Resetting...
+                      </>
+                    ) : (
+                      "Reset Password"
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

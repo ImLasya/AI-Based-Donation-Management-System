@@ -164,10 +164,15 @@ function Detections() {
             ) : (
               donationDetections.map((d) => (
                 <Card key={d.id} className="flex items-center justify-between gap-3 p-4 border-primary/20 bg-primary/5">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-foreground">{d.label}</p>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-foreground">{d.label}</p>
+                      <span className="inline-flex items-center rounded-md bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">
+                        Qty: {d.quantity || 1}
+                      </span>
+                    </div>
                     <p className="text-sm text-muted-foreground">
-                      {d.category} · Confidence: {Math.round(d.confidence * 100)}%
+                      {d.category} · Qty: {d.quantity || 1} · Confidence: {Math.round(d.confidence * 100)}%
                     </p>
                   </div>
                   <Button
@@ -192,9 +197,18 @@ function Detections() {
               </h3>
               {reviewRequiredDetections.map((d) => (
                 <Card key={d.id} className="flex items-center justify-between gap-3 p-4 border-amber-200 bg-amber-50/50">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-foreground">{d.label}</p>
-                    <div className="mt-1">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-foreground">{d.label}</p>
+                      <span className="inline-flex items-center rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700">
+                        Qty: {d.quantity || 1}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>{d.category}</span>
+                      <span>·</span>
+                      <span>Qty: {d.quantity || 1}</span>
+                      <span>·</span>
                       <ConfidenceBadge value={d.confidence} />
                     </div>
                   </div>

@@ -181,27 +181,52 @@ app.include_router(donation_routes.router)
 def load_yolo_model():
     from config import settings
     import os
+    import glob
     import logging
     logger = logging.getLogger("uvicorn.error")
 
+    weights_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "weights"))
     model_to_load = None
-    if settings.YOLO_MODEL_PATH:
-        if not os.path.exists(settings.YOLO_MODEL_PATH):
-            err_msg = f"Configured YOLO_MODEL_PATH '{settings.YOLO_MODEL_PATH}' does not exist!"
-            logger.error(err_msg)
-            yolo_model.yolo_error = err_msg
-            yolo_model.yolo_instance = None
-            return
-        logger.info(f"Loading custom YOLO model from path: {settings.YOLO_MODEL_PATH}")
+
+    # Option 1: Use pretrained COCO model (yolo26s.pt) for 100% real-world webcam generalization
+    if settings.YOLO_MODEL_PATH and os.path.exists(settings.YOLO_MODEL_PATH):
+        logger.info(f"Loading explicitly configured YOLO model path: {settings.YOLO_MODEL_PATH}")
         model_to_load = settings.YOLO_MODEL_PATH
     else:
-        logger.info(f"Loading YOLO model by name: {settings.YOLO_MODEL_NAME}")
-        model_to_load = settings.YOLO_MODEL_NAME
+        # Default to yolo26s.pt base model for real-world generalization
+        base_weights = os.path.join(weights_dir, "yolo26s.pt")
+        if os.path.exists(base_weights):
+            model_to_load = base_weights
+            logger.info(f"Loading pretrained COCO model (Option 1): {model_to_load}")
+        else:
+            model_to_load = "yolo26s.pt"
+            logger.info("Loading pretrained COCO model: yolo26s.pt")
+
+    if not model_to_load:
+        # Fallback chain: base models
+        candidates = [settings.YOLO_BASE_MODEL, settings.YOLO_MODEL_NAME, "yolo26s.pt", "yolo11s.pt", "yolov8s.pt"]
+        unique_candidates = []
+        for c in candidates:
+            if c and c not in unique_candidates:
+                unique_candidates.append(c)
+
+        for candidate in unique_candidates:
+            if os.path.exists(candidate) or not candidate.endswith(".pt"):
+                model_to_load = candidate
+                logger.info(f"Fallback to base model candidate: {model_to_load}")
+                break
+
+    if not model_to_load:
+        err_msg = "No trained donation detector model or base weights found. Run train_yolo.py to train."
+        logger.error(err_msg)
+        yolo_model.yolo_error = err_msg
+        yolo_model.yolo_instance = None
+        return
 
     try:
         from ultralytics import YOLO
         yolo_model.yolo_instance = YOLO(model_to_load)
-        logger.info(f"YOLO26s model loaded successfully: {model_to_load}")
+        logger.info(f"YOLO model loaded successfully: {model_to_load}")
     except Exception as e:
         yolo_model.yolo_error = str(e)
         yolo_model.yolo_instance = None

@@ -6,21 +6,37 @@ export const APP_NAME = import.meta.env.VITE_APP_NAME ?? "Donate";
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = typeof window !== "undefined" ? localStorage.getItem("da_token") : null;
-  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
-  // Destructure headers out of options so the spread below doesn't overwrite the merged headers
-  const { headers: callerHeaders, ...restOptions } = options;
+  const { headers: callerHeaders, signal: customSignal, ...restOptions } = options;
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...restOptions,
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders,
-      ...(callerHeaders as Record<string, string> ?? {}),
-    },
-  });
-  if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
-  return res.json() as Promise<T>;
+  // Build clean typed headers object
+  const requestHeaders: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(callerHeaders as Record<string, string> ?? {}),
+  };
+
+  // Add a 3.5-second auto-abort controller to prevent requests from hanging indefinitely
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+  try {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      ...restOptions,
+      signal: customSignal || controller.signal,
+      headers: requestHeaders,
+    });
+    clearTimeout(timeoutId);
+    if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
+    return res.json() as Promise<T>;
+  } catch (err: any) {
+    clearTimeout(timeoutId);
+    if (err.name === "AbortError") {
+      throw new Error(`API request timed out: ${path}`);
+    }
+    throw err;
+  }
 }
 
-export const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Instant delay helper to make mock mode blazingly fast (<10ms)
+export const delay = (ms: number) => new Promise((r) => setTimeout(r, Math.min(ms, 10)));

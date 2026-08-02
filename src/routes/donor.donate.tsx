@@ -53,22 +53,27 @@ function DonatePage() {
 
       setStage(3); // Catalog generation
       // Map bounding boxes from pixels to percentages for drawing overlay
-      const detections = res.raw_detections.map((d) => ({
-        id: d.id,
-        label: d.label,
-        category: d.donation_category as Category,
-        quantity: 1,
-        confidence: d.confidence,
-        eligibilityStatus: d.eligibility_status,
-        rejectionReason: d.rejection_reason,
-        confirmedByUser: d.eligibility_status === "DONATABLE",
-        bbox: {
-          x: (d.bbox.x1 / res.image_width) * 100,
-          y: (d.bbox.y1 / res.image_height) * 100,
-          width: ((d.bbox.x2 - d.bbox.x1) / res.image_width) * 100,
-          height: ((d.bbox.y2 - d.bbox.y1) / res.image_height) * 100,
-        },
-      }));
+      const detections = res.raw_detections.map((d) => {
+        const matchingGroup = res.grouped_items?.find(
+          (g) => g.item_name.toLowerCase() === d.label.toLowerCase()
+        );
+        return {
+          id: d.id,
+          label: d.label,
+          category: d.donation_category as Category,
+          quantity: matchingGroup ? matchingGroup.quantity : 1,
+          confidence: d.confidence,
+          eligibilityStatus: d.eligibility_status,
+          rejectionReason: d.rejection_reason,
+          confirmedByUser: d.eligibility_status === "DONATABLE",
+          bbox: {
+            x: (d.bbox.x1 / res.image_width) * 100,
+            y: (d.bbox.y1 / res.image_height) * 100,
+            width: ((d.bbox.x2 - d.bbox.x1) / res.image_width) * 100,
+            height: ((d.bbox.y2 - d.bbox.y1) / res.image_height) * 100,
+          },
+        };
+      });
 
       // Grouped items default to "Not Assessed"
       const items = res.grouped_items.map((it, idx) => ({
