@@ -35,3 +35,22 @@ dist-ssr
 # Environment variables
 .env
 backend/.env
+
+
+# Python
+__pycache__/
+*.pyc
+
+# YOLO outputs
+backend/runs/
+
+# Model weights
+*.pt
+*.onnx
+*.torchscript.zip
+
+# Dataset cache
+*.cache
+
+# Environment
+.env
