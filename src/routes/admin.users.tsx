@@ -24,7 +24,8 @@ function UserManagement() {
       setLoading(true);
       try {
         const token = localStorage.getItem("da_token");
-        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/admin/users`, {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+        const res = await fetch(`${apiBase}/api/admin/users`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {

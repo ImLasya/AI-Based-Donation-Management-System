@@ -42,8 +42,9 @@ function Packaging() {
         const token = localStorage.getItem("da_token");
         
         // 1. First verify status and start packaging if needed
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
         const trackRes = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/track`,
+          `${apiBase}/api/donations/${donationId}/track`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -54,7 +55,7 @@ function Packaging() {
 
             if (trackData.status === "NGO_ACCEPTED" || trackData.status === "MATCHED") {
               await fetch(
-                `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/start-packaging`,
+                `${apiBase}/api/donations/${donationId}/start-packaging`,
                 {
                   method: "POST",
                   headers: { Authorization: `Bearer ${token}` },
@@ -66,7 +67,7 @@ function Packaging() {
             
             // 2. Fetch the actual checklist tips and persistence state
             const listRes = await fetch(
-              `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/packaging-checklist`,
+              `${apiBase}/api/donations/${donationId}/packaging-checklist`,
               { headers: { Authorization: `Bearer ${token}` } }
             );
 
@@ -221,8 +222,9 @@ function Packaging() {
                   // Serialize only the checked checkbox keys
                   const completedItems = Object.keys(checked).filter((k) => checked[k]);
                   
+                  const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
                   const res = await fetch(
-                    `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/package`,
+                    `${apiBase}/api/donations/${donationId}/package`,
                     {
                       method: "POST",
                       headers: {

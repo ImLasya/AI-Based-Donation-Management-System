@@ -27,12 +27,13 @@ function Incoming() {
     setLoading(true);
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       // Fetch both pending requests and overall donation lists
       const [requestsRes, donationsRes] = await Promise.all([
-        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/donations/requests/incoming`, {
+        fetch(`${apiBase}/api/donations/requests/incoming`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/donations/list`, {
+        fetch(`${apiBase}/api/donations/list`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -60,8 +61,9 @@ function Incoming() {
   const handleAccept = async (id: number) => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/requests/${id}/accept`,
+        `${apiBase}/api/donations/requests/${id}/accept`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -84,8 +86,9 @@ function Incoming() {
   const handleReject = async (id: number) => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/requests/${id}/reject`,
+        `${apiBase}/api/donations/requests/${id}/reject`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -108,8 +111,9 @@ function Incoming() {
   const handleConfirmCollection = async (donationId: string) => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/transit`,
+        `${apiBase}/api/donations/${donationId}/transit`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -132,8 +136,9 @@ function Incoming() {
   const handleMarkDelivered = async (donationId: string) => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/complete`,
+        `${apiBase}/api/donations/${donationId}/complete`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -156,8 +161,9 @@ function Incoming() {
   const handleAcknowledgeReceipt = async (donationId: string) => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/acknowledge`,
+        `${apiBase}/api/donations/${donationId}/acknowledge`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -224,8 +230,9 @@ function Incoming() {
 
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/assign-volunteer`,
+        `${apiBase}/api/donations/${donationId}/assign-volunteer`,
         {
           method: "POST",
           headers: {

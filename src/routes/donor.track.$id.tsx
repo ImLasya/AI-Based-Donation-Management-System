@@ -24,7 +24,8 @@ function Track() {
     const fetchTrack = async () => {
       try {
         const token = localStorage.getItem("da_token");
-        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/donations/${id}/track`, {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+        const res = await fetch(`${apiBase}/api/donations/${id}/track`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

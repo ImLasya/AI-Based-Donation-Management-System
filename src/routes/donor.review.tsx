@@ -245,7 +245,8 @@ function Review() {
                     })),
                   };
 
-                  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/donations`, {
+                  const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+                  const res = await fetch(`${apiBase}/api/donations`, {
                     method: "POST",
                     headers: {
                       "Content-Type": "application/json",

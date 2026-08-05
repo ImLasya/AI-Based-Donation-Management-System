@@ -70,8 +70,9 @@ function NewDemand() {
     const loadDemand = async () => {
       try {
         const token = localStorage.getItem("da_token");
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
         const res = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/donations/demands/${edit_id}`,
+          `${apiBase}/api/donations/demands/${edit_id}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
         if (!res.ok) throw new Error("Failed to load demand details.");
@@ -173,9 +174,10 @@ function NewDemand() {
 
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const url = edit_id
-        ? `${import.meta.env.VITE_API_BASE_URL}/api/donations/demands/${edit_id}`
-        : `${import.meta.env.VITE_API_BASE_URL}/api/donations/demands`;
+        ? `${apiBase}/api/donations/demands/${edit_id}`
+        : `${apiBase}/api/donations/demands`;
       
       const method = edit_id ? "PUT" : "POST";
 

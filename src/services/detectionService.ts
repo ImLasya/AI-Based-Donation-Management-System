@@ -34,7 +34,8 @@ export async function analyzeDonationImage(file: File | Blob): Promise<Detection
   const form = new FormData();
   form.append("file", file, "donation.jpg");
 
-  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/detection/analyze`, {
+  const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+  const res = await fetch(`${apiBase}/api/detection/analyze`, {
     method: "POST",
     body: form,
   });

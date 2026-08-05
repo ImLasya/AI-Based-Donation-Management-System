@@ -173,8 +173,9 @@ function Schedule() {
 
                 try {
                   const token = localStorage.getItem("da_token");
+                  const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
                   const res = await fetch(
-                    `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/pickup`,
+                    `${apiBase}/api/donations/${donationId}/pickup`,
                     {
                       method: "POST",
                       headers: {

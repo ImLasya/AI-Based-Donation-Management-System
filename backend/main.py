@@ -234,6 +234,13 @@ def load_yolo_model():
 
 @app.on_event("startup")
 def startup_event():
+    try:
+        from database import engine
+        models.Base.metadata.create_all(bind=engine)
+        print("Database tables created/verified successfully.")
+    except Exception as e:
+        print(f"Database table creation warning/error: {e}")
+
     run_seeder()
     load_yolo_model()
 

@@ -31,7 +31,8 @@ function Donations() {
     const fetchDonations = async () => {
       try {
         const token = localStorage.getItem("da_token");
-        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/donations/list`, {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+        const res = await fetch(`${apiBase}/api/donations/list`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

@@ -3,8 +3,12 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from config import settings
 
+db_url = settings.DATABASE_URL
+if db_url and db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql://", 1)
+
 # Create database engine
-engine = create_engine(settings.DATABASE_URL)
+engine = create_engine(db_url)
 
 # Local session constructor
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

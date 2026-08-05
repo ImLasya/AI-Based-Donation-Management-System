@@ -109,9 +109,10 @@ function Matches() {
       setLoading(true);
       try {
         const token = localStorage.getItem("da_token");
+        const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
         let url = currentDonationId
-          ? `${import.meta.env.VITE_API_BASE_URL}/api/donations/matches?donation_id=${currentDonationId}`
-          : `${import.meta.env.VITE_API_BASE_URL}/api/donations/matches`;
+          ? `${apiBase}/api/donations/matches?donation_id=${currentDonationId}`
+          : `${apiBase}/api/donations/matches`;
         
         let res = await fetch(url, {
           headers: {
@@ -150,8 +151,9 @@ function Matches() {
 
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${targetDonationId}/requests`,
+        `${apiBase}/api/donations/${targetDonationId}/requests`,
         {
           method: "POST",
           headers: {

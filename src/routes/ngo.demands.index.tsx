@@ -67,8 +67,9 @@ function DemandsIndex() {
   const fetchDemands = useCallback(async () => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/demands/my`,
+        `${apiBase}/api/donations/demands/my`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.ok) {
@@ -93,8 +94,9 @@ function DemandsIndex() {
     const nextStatus = currentStatus === "Active" ? "Paused" : "Active";
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/demands/${id}`,
+        `${apiBase}/api/donations/demands/${id}`,
         {
           method: "PUT",
           headers: {
@@ -115,8 +117,9 @@ function DemandsIndex() {
   const handleDelete = async (id: string) => {
     try {
       const token = localStorage.getItem("da_token");
+      const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/demands/${id}`,
+        `${apiBase}/api/donations/demands/${id}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
