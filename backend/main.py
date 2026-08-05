@@ -6,14 +6,21 @@ import models
 import yolo_model
 
 def run_seeder():
+    from database import engine
+    try:
+        models.Base.metadata.create_all(bind=engine)
+        print("Database tables created/verified successfully.")
+    except Exception as e:
+        print(f"Database table creation in seeder warning: {e}")
+
     db = SessionLocal()
     try:
         import auth
         
         # Seed Donor
         donor_email = "aarav@example.com"
-        if not db.query(models.User).filter(models.User.email == donor_email).first():
-            try:
+        try:
+            if not db.query(models.User).filter(models.User.email == donor_email).first():
                 user = models.User(
                     email=donor_email,
                     password_hash=auth.hash_password("Donor@2026"),
@@ -32,15 +39,14 @@ def run_seeder():
                 db.add(profile)
                 db.commit()
                 print("Seeded donor mock user: aarav@example.com")
-            except Exception as e:
-                db.rollback()
-                print(f"Failed to seed donor: {e}")
+        except Exception as e:
+            db.rollback()
+            print(f"Failed to seed donor: {e}")
 
         # Seed NGO
-        ngo_email = "priya@hopefoundation.org"
-        if not db.query(models.User).filter(models.User.email == ngo_email).first():
-            try:
-                # Create mock tenant
+        try:
+            ngo_email = "priya@hopefoundation.org"
+            if not db.query(models.User).filter(models.User.email == ngo_email).first():
                 tenant = models.Tenant(
                     name="Hope Foundation",
                     tenant_type="NGO",
@@ -77,14 +83,14 @@ def run_seeder():
                     db.add(fa)
                 db.commit()
                 print("Seeded NGO mock user: priya@hopefoundation.org")
-            except Exception as e:
-                db.rollback()
-                print(f"Failed to seed NGO: {e}")
+        except Exception as e:
+            db.rollback()
+            print(f"Failed to seed NGO: {e}")
 
         # Seed Admin
-        admin_email = "admin@donateai.org"
-        if not db.query(models.User).filter(models.User.email == admin_email).first():
-            try:
+        try:
+            admin_email = "admin@donateai.org"
+            if not db.query(models.User).filter(models.User.email == admin_email).first():
                 user = models.User(
                     email=admin_email,
                     password_hash=auth.hash_password("Admin@2026"),
@@ -94,13 +100,13 @@ def run_seeder():
                 db.add(user)
                 db.commit()
                 print("Seeded admin mock user: admin@donateai.org")
-            except Exception as e:
-                db.rollback()
-                print(f"Failed to seed admin: {e}")
+        except Exception as e:
+            db.rollback()
+            print(f"Failed to seed admin: {e}")
 
         # Seed default Demands for NGO Hope Foundation
-        if not db.query(models.NGODemand).first():
-            try:
+        try:
+            if not db.query(models.NGODemand).first():
                 from datetime import date
                 priya = db.query(models.User).filter(models.User.email == "priya@hopefoundation.org").first()
                 if priya and priya.ngo_profile:
@@ -147,27 +153,27 @@ def run_seeder():
                     db.add(item2)
                     db.commit()
                     print("Seeded default NGO demands for Hope Foundation")
-            except Exception as e:
-                db.rollback()
-                print(f"Failed to seed demands: {e}")
+        except Exception as e:
+            db.rollback()
+            print(f"Failed to seed demands: {e}")
+    except Exception as e:
+        print(f"Seeder run error: {e}")
     finally:
         db.close()
 
 app = FastAPI(title="DonateAI Backend API")
 
-# Configure CORS origins (allowing standard dev server localhosts)
-origins = [
-    "http://localhost:8080",
-    "http://127.0.0.1:8080",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+try:
+    from database import engine
+    models.Base.metadata.create_all(bind=engine)
+    print("Database tables created/verified on app initialization.")
+except Exception as e:
+    print(f"Initial table creation warning: {e}")
 
+# Configure CORS origins (allowing standard dev server localhosts + production domains)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

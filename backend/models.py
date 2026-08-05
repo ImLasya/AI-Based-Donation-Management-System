@@ -26,7 +26,7 @@ class User(Base):
     id = Column(BigInteger, primary_key=True, index=True)
     email = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
-    role = Column(Enum(UserRole, name="user_role", create_type=False), nullable=False)
+    role = Column(Enum(UserRole, name="user_role"), nullable=False)
     is_active = Column(Boolean, default=True)
     email_notifications_enabled = Column(Boolean, default=True, server_default='true', nullable=False)
     inapp_notifications_enabled = Column(Boolean, default=True, server_default='true', nullable=False)
