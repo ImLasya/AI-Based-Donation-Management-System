@@ -30,6 +30,9 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/donor/matches")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    donation_id: search.donation_id ? String(search.donation_id) : undefined,
+  }),
   head: () => ({ meta: [{ title: "NGO Matches — Donate" }] }),
   component: Matches,
 });
@@ -84,34 +87,43 @@ interface DonationMatchResponse {
 function Matches() {
   const { draft } = useApp();
   const navigate = useNavigate();
+  const searchParams = Route.useSearch();
+  const targetId = searchParams.donation_id || draft.donationId || null;
+
   const [sort, setSort] = useState("best");
   const [onlyVerified, setOnlyVerified] = useState(false);
   const [matches, setMatches] = useState<DonationMatchResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedMatchId, setExpandedMatchId] = useState<number | null>(null);
 
-  // Read donation ID from route or context draft state
-  const activeDonationId = draft.donationId;
+  const [currentDonationId, setCurrentDonationId] = useState<string | number | null>(targetId);
+
+  useEffect(() => {
+    if (targetId && targetId !== currentDonationId) {
+      setCurrentDonationId(targetId);
+    }
+  }, [targetId]);
 
   useEffect(() => {
     const fetchMatches = async () => {
-      if (!activeDonationId) {
-        setLoading(false);
-        return;
-      }
+      setLoading(true);
       try {
         const token = localStorage.getItem("da_token");
-        const res = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/donations/matches?donation_id=${activeDonationId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        let url = currentDonationId
+          ? `${import.meta.env.VITE_API_BASE_URL}/api/donations/matches?donation_id=${currentDonationId}`
+          : `${import.meta.env.VITE_API_BASE_URL}/api/donations/matches`;
+        
+        let res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
         if (res.ok) {
           const data = await res.json();
-          setMatches(data);
+          setMatches(data || []);
+        } else if (res.status === 403) {
+          toast.error("You do not own this donation record.");
+          navigate({ to: "/donor/donations" });
         } else {
           toast.error("Failed to load match results.");
         }
@@ -123,14 +135,15 @@ function Matches() {
       }
     };
     fetchMatches();
-  }, [activeDonationId]);
+  }, [currentDonationId]);
 
   const toggleExpand = (matchId: number) => {
     setExpandedMatchId((prev) => (prev === matchId ? null : matchId));
   };
 
   const select = async (ngoUserId: number, ngoName: string) => {
-    if (!activeDonationId) {
+    const targetDonationId = currentDonationId || draft.donationId || (matches[0] as any)?.donation_id;
+    if (!targetDonationId) {
       toast.error("No active donation draft found. Please submit items first.");
       return;
     }
@@ -138,7 +151,7 @@ function Matches() {
     try {
       const token = localStorage.getItem("da_token");
       const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${activeDonationId}/requests`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/donations/${targetDonationId}/requests`,
         {
           method: "POST",
           headers: {
@@ -155,15 +168,25 @@ function Matches() {
       }
 
       toast.success(`Donation request sent to ${ngoName}`);
-      // Navigate to donation tracking page as requested (do not go to packaging yet)
-      navigate({ to: `/donor/track/${activeDonationId}` });
+      navigate({ to: `/donor/track/${targetDonationId}` });
     } catch (err) {
       console.error(err);
       toast.error(err instanceof Error ? err.message : "Failed to send request.");
     }
   };
 
-  if (!activeDonationId) {
+  if (loading) {
+    return (
+      <DashboardShell role="donor">
+        <PageHeader title="Intelligent NGO Matches" subtitle="Loading NGO matches..." />
+        <Card className="p-12 text-center">
+          <p className="text-muted-foreground">Searching for best NGO matches...</p>
+        </Card>
+      </DashboardShell>
+    );
+  }
+
+  if (matches.length === 0) {
     return (
       <DashboardShell role="donor">
         <PageHeader
@@ -172,9 +195,9 @@ function Matches() {
         />
         <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed">
           <History className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold text-foreground">No active submission found</h3>
+          <h3 className="text-lg font-semibold text-foreground">No matching NGO demands found</h3>
           <p className="mt-2 text-sm text-muted-foreground max-w-sm mb-6">
-            Please submit your reviewed items from the Donate page first to search matching NGO demands.
+            We couldn't find an open demand matching your submitted items right now.
           </p>
           <Button asChild>
             <Link to="/donor/donate">Go to Donate Items</Link>
@@ -184,7 +207,12 @@ function Matches() {
     );
   }
 
-  let list = [...matches];
+  let list = [...matches].filter(
+    (m: any) =>
+      m.urgency !== "Fulfilled" &&
+      m.demand_status !== "FULFILLED" &&
+      m.demand_status !== "CLOSED"
+  );
   if (onlyVerified) list = list.filter((m) => m.ngo.verified);
 
   list.sort((a, b) => {
@@ -273,7 +301,7 @@ function Matches() {
                               {m.ngo.name}
                             </p>
                             {m.ngo.verified && (
-                              <ShieldCheck className="h-4 w-4 text-primary shrink-0" title="Verified NGO" />
+                              <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
                             )}
                           </div>
                           <p className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
@@ -301,7 +329,7 @@ function Matches() {
 
                     {/* Matched Items count summary */}
                     <p className="mt-3 text-sm text-foreground font-medium">
-                      Matched {m.matched_items_count} item type(s) from your donation.
+                      Matched {(m.matched_items || []).length} item type(s) from your donation.
                     </p>
 
                     {/* Top Reason text */}

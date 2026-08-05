@@ -26,6 +26,7 @@ import { Route as RegisterNgoRouteImport } from './routes/register.ngo'
 import { Route as RegisterDonorRouteImport } from './routes/register.donor'
 import { Route as NgoProfileRouteImport } from './routes/ngo.profile'
 import { Route as NgoNotificationsRouteImport } from './routes/ngo.notifications'
+import { Route as NgoInventoryRouteImport } from './routes/ngo.inventory'
 import { Route as NgoIncomingRouteImport } from './routes/ngo.incoming'
 import { Route as NgoDemandsRouteImport } from './routes/ngo.demands'
 import { Route as NgoDashboardRouteImport } from './routes/ngo.dashboard'
@@ -41,10 +42,18 @@ import { Route as DonorDonateRouteImport } from './routes/donor.donate'
 import { Route as DonorDetectionsRouteImport } from './routes/donor.detections'
 import { Route as DonorDashboardRouteImport } from './routes/donor.dashboard'
 import { Route as DonorCameraRouteImport } from './routes/donor.camera'
+import { Route as AdminVolunteersRouteImport } from './routes/admin.volunteers'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminSystemHealthRouteImport } from './routes/admin.system-health'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminReportsRouteImport } from './routes/admin.reports'
+import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
 import { Route as AdminNgosRouteImport } from './routes/admin.ngos'
+import { Route as AdminDonationsRouteImport } from './routes/admin.donations'
+import { Route as AdminDemandsRouteImport } from './routes/admin.demands'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
+import { Route as AdminAiMonitoringRouteImport } from './routes/admin.ai-monitoring'
 import { Route as NgoDemandsIndexRouteImport } from './routes/ngo.demands.index'
 import { Route as NgoDemandsNewRouteImport } from './routes/ngo.demands.new'
 import { Route as DonorTrackIdRouteImport } from './routes/donor.track.$id'
@@ -135,6 +144,11 @@ const NgoNotificationsRoute = NgoNotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => NgoRoute,
 } as any)
+const NgoInventoryRoute = NgoInventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
+  getParentRoute: () => NgoRoute,
+} as any)
 const NgoIncomingRoute = NgoIncomingRouteImport.update({
   id: '/incoming',
   path: '/incoming',
@@ -210,14 +224,49 @@ const DonorCameraRoute = DonorCameraRouteImport.update({
   path: '/camera',
   getParentRoute: () => DonorRoute,
 } as any)
+const AdminVolunteersRoute = AdminVolunteersRouteImport.update({
+  id: '/volunteers',
+  path: '/volunteers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSystemHealthRoute = AdminSystemHealthRouteImport.update({
   id: '/system-health',
   path: '/system-health',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminNgosRoute = AdminNgosRouteImport.update({
   id: '/ngos',
   path: '/ngos',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDonationsRoute = AdminDonationsRouteImport.update({
+  id: '/donations',
+  path: '/donations',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDemandsRoute = AdminDemandsRouteImport.update({
+  id: '/demands',
+  path: '/demands',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
@@ -228,6 +277,11 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
 const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAiMonitoringRoute = AdminAiMonitoringRouteImport.update({
+  id: '/ai-monitoring',
+  path: '/ai-monitoring',
   getParentRoute: () => AdminRoute,
 } as any)
 const NgoDemandsIndexRoute = NgoDemandsIndexRouteImport.update({
@@ -264,10 +318,18 @@ export interface FileRoutesByFullPath {
   '/ngo': typeof NgoRouteWithChildren
   '/register': typeof RegisterRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/admin/ai-monitoring': typeof AdminAiMonitoringRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/demands': typeof AdminDemandsRoute
+  '/admin/donations': typeof AdminDonationsRoute
   '/admin/ngos': typeof AdminNgosRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/system-health': typeof AdminSystemHealthRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/volunteers': typeof AdminVolunteersRoute
   '/donor/camera': typeof DonorCameraRoute
   '/donor/dashboard': typeof DonorDashboardRoute
   '/donor/detections': typeof DonorDetectionsRoute
@@ -283,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/ngo/dashboard': typeof NgoDashboardRoute
   '/ngo/demands': typeof NgoDemandsRouteWithChildren
   '/ngo/incoming': typeof NgoIncomingRoute
+  '/ngo/inventory': typeof NgoInventoryRoute
   '/ngo/notifications': typeof NgoNotificationsRoute
   '/ngo/profile': typeof NgoProfileRoute
   '/register/donor': typeof RegisterDonorRoute
@@ -305,10 +368,18 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ngo': typeof NgoRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/admin/ai-monitoring': typeof AdminAiMonitoringRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/demands': typeof AdminDemandsRoute
+  '/admin/donations': typeof AdminDonationsRoute
   '/admin/ngos': typeof AdminNgosRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/system-health': typeof AdminSystemHealthRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/volunteers': typeof AdminVolunteersRoute
   '/donor/camera': typeof DonorCameraRoute
   '/donor/dashboard': typeof DonorDashboardRoute
   '/donor/detections': typeof DonorDetectionsRoute
@@ -323,6 +394,7 @@ export interface FileRoutesByTo {
   '/donor/schedule': typeof DonorScheduleRoute
   '/ngo/dashboard': typeof NgoDashboardRoute
   '/ngo/incoming': typeof NgoIncomingRoute
+  '/ngo/inventory': typeof NgoInventoryRoute
   '/ngo/notifications': typeof NgoNotificationsRoute
   '/ngo/profile': typeof NgoProfileRoute
   '/register/donor': typeof RegisterDonorRoute
@@ -347,10 +419,18 @@ export interface FileRoutesById {
   '/ngo': typeof NgoRouteWithChildren
   '/register': typeof RegisterRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/admin/ai-monitoring': typeof AdminAiMonitoringRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/demands': typeof AdminDemandsRoute
+  '/admin/donations': typeof AdminDonationsRoute
   '/admin/ngos': typeof AdminNgosRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/system-health': typeof AdminSystemHealthRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/volunteers': typeof AdminVolunteersRoute
   '/donor/camera': typeof DonorCameraRoute
   '/donor/dashboard': typeof DonorDashboardRoute
   '/donor/detections': typeof DonorDetectionsRoute
@@ -366,6 +446,7 @@ export interface FileRoutesById {
   '/ngo/dashboard': typeof NgoDashboardRoute
   '/ngo/demands': typeof NgoDemandsRouteWithChildren
   '/ngo/incoming': typeof NgoIncomingRoute
+  '/ngo/inventory': typeof NgoInventoryRoute
   '/ngo/notifications': typeof NgoNotificationsRoute
   '/ngo/profile': typeof NgoProfileRoute
   '/register/donor': typeof RegisterDonorRoute
@@ -391,10 +472,18 @@ export interface FileRouteTypes {
     | '/ngo'
     | '/register'
     | '/reset-password'
+    | '/admin/ai-monitoring'
     | '/admin/analytics'
     | '/admin/dashboard'
+    | '/admin/demands'
+    | '/admin/donations'
     | '/admin/ngos'
+    | '/admin/notifications'
+    | '/admin/reports'
+    | '/admin/settings'
     | '/admin/system-health'
+    | '/admin/users'
+    | '/admin/volunteers'
     | '/donor/camera'
     | '/donor/dashboard'
     | '/donor/detections'
@@ -410,6 +499,7 @@ export interface FileRouteTypes {
     | '/ngo/dashboard'
     | '/ngo/demands'
     | '/ngo/incoming'
+    | '/ngo/inventory'
     | '/ngo/notifications'
     | '/ngo/profile'
     | '/register/donor'
@@ -432,10 +522,18 @@ export interface FileRouteTypes {
     | '/login'
     | '/ngo'
     | '/reset-password'
+    | '/admin/ai-monitoring'
     | '/admin/analytics'
     | '/admin/dashboard'
+    | '/admin/demands'
+    | '/admin/donations'
     | '/admin/ngos'
+    | '/admin/notifications'
+    | '/admin/reports'
+    | '/admin/settings'
     | '/admin/system-health'
+    | '/admin/users'
+    | '/admin/volunteers'
     | '/donor/camera'
     | '/donor/dashboard'
     | '/donor/detections'
@@ -450,6 +548,7 @@ export interface FileRouteTypes {
     | '/donor/schedule'
     | '/ngo/dashboard'
     | '/ngo/incoming'
+    | '/ngo/inventory'
     | '/ngo/notifications'
     | '/ngo/profile'
     | '/register/donor'
@@ -473,10 +572,18 @@ export interface FileRouteTypes {
     | '/ngo'
     | '/register'
     | '/reset-password'
+    | '/admin/ai-monitoring'
     | '/admin/analytics'
     | '/admin/dashboard'
+    | '/admin/demands'
+    | '/admin/donations'
     | '/admin/ngos'
+    | '/admin/notifications'
+    | '/admin/reports'
+    | '/admin/settings'
     | '/admin/system-health'
+    | '/admin/users'
+    | '/admin/volunteers'
     | '/donor/camera'
     | '/donor/dashboard'
     | '/donor/detections'
@@ -492,6 +599,7 @@ export interface FileRouteTypes {
     | '/ngo/dashboard'
     | '/ngo/demands'
     | '/ngo/incoming'
+    | '/ngo/inventory'
     | '/ngo/notifications'
     | '/ngo/profile'
     | '/register/donor'
@@ -639,6 +747,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NgoNotificationsRouteImport
       parentRoute: typeof NgoRoute
     }
+    '/ngo/inventory': {
+      id: '/ngo/inventory'
+      path: '/inventory'
+      fullPath: '/ngo/inventory'
+      preLoaderRoute: typeof NgoInventoryRouteImport
+      parentRoute: typeof NgoRoute
+    }
     '/ngo/incoming': {
       id: '/ngo/incoming'
       path: '/incoming'
@@ -744,6 +859,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DonorCameraRouteImport
       parentRoute: typeof DonorRoute
     }
+    '/admin/volunteers': {
+      id: '/admin/volunteers'
+      path: '/volunteers'
+      fullPath: '/admin/volunteers'
+      preLoaderRoute: typeof AdminVolunteersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/system-health': {
       id: '/admin/system-health'
       path: '/system-health'
@@ -751,11 +880,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSystemHealthRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/ngos': {
       id: '/admin/ngos'
       path: '/ngos'
       fullPath: '/admin/ngos'
       preLoaderRoute: typeof AdminNgosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/donations': {
+      id: '/admin/donations'
+      path: '/donations'
+      fullPath: '/admin/donations'
+      preLoaderRoute: typeof AdminDonationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/demands': {
+      id: '/admin/demands'
+      path: '/demands'
+      fullPath: '/admin/demands'
+      preLoaderRoute: typeof AdminDemandsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/dashboard': {
@@ -770,6 +934,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/admin/analytics'
       preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/ai-monitoring': {
+      id: '/admin/ai-monitoring'
+      path: '/ai-monitoring'
+      fullPath: '/admin/ai-monitoring'
+      preLoaderRoute: typeof AdminAiMonitoringRouteImport
       parentRoute: typeof AdminRoute
     }
     '/ngo/demands/': {
@@ -804,17 +975,33 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminAiMonitoringRoute: typeof AdminAiMonitoringRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
+  AdminDemandsRoute: typeof AdminDemandsRoute
+  AdminDonationsRoute: typeof AdminDonationsRoute
   AdminNgosRoute: typeof AdminNgosRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
+  AdminReportsRoute: typeof AdminReportsRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSystemHealthRoute: typeof AdminSystemHealthRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminVolunteersRoute: typeof AdminVolunteersRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAiMonitoringRoute: AdminAiMonitoringRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminDashboardRoute: AdminDashboardRoute,
+  AdminDemandsRoute: AdminDemandsRoute,
+  AdminDonationsRoute: AdminDonationsRoute,
   AdminNgosRoute: AdminNgosRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
+  AdminReportsRoute: AdminReportsRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
   AdminSystemHealthRoute: AdminSystemHealthRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminVolunteersRoute: AdminVolunteersRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -883,6 +1070,7 @@ interface NgoRouteChildren {
   NgoDashboardRoute: typeof NgoDashboardRoute
   NgoDemandsRoute: typeof NgoDemandsRouteWithChildren
   NgoIncomingRoute: typeof NgoIncomingRoute
+  NgoInventoryRoute: typeof NgoInventoryRoute
   NgoNotificationsRoute: typeof NgoNotificationsRoute
   NgoProfileRoute: typeof NgoProfileRoute
 }
@@ -891,6 +1079,7 @@ const NgoRouteChildren: NgoRouteChildren = {
   NgoDashboardRoute: NgoDashboardRoute,
   NgoDemandsRoute: NgoDemandsRouteWithChildren,
   NgoIncomingRoute: NgoIncomingRoute,
+  NgoInventoryRoute: NgoInventoryRoute,
   NgoNotificationsRoute: NgoNotificationsRoute,
   NgoProfileRoute: NgoProfileRoute,
 }

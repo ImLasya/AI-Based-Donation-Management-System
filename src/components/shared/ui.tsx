@@ -76,6 +76,8 @@ const statusTones: Record<string, string> = {
   Degraded: "bg-accent/20 text-accent-foreground",
   Down: "bg-destructive/10 text-destructive",
   "Waiting for NGO Match": "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400",
+  "Pending Matching": "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400",
+  "Reserved": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300",
   "New Match Available": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400",
   "Items Submitted": "bg-muted text-muted-foreground",
   "Awaiting NGO": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",

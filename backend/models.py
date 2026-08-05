@@ -93,6 +93,12 @@ class Donation(Base):
     donor_id = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     ngo_id = Column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     status = Column(String(50), default="DRAFT", nullable=False, index=True)
+    reservation_status = Column(String(50), nullable=True) # "RESERVED", "ACCEPTED", "REJECTED", "EXPIRED"
+    reservation_created_at = Column(DateTime(timezone=True), nullable=True)
+    reservation_expiry = Column(DateTime(timezone=True), nullable=True)
+    reservation_attempt = Column(Integer, default=1, nullable=False)
+    matched_ngo_id = Column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    response_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

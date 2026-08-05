@@ -29,8 +29,8 @@ function Schedule() {
   const navigate = useNavigate();
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState("");
-  const [address, setAddress] = useState(user?.address || "42 MG Road, Bengaluru, Karnataka 560001");
-  const [phone, setPhone] = useState(user?.phone || "+91 98765 43210");
+  const [address, setAddress] = useState(user?.address || "");
+  const [phone, setPhone] = useState(user?.phone || "");
   const [notes, setNotes] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const pickupId = "PU-" + Math.floor(1000 + Math.random() * 9000);

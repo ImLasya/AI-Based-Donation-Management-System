@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Circle, Truck, ArrowRight } from "lucide-react";
+import { CheckCircle2, Circle, Truck, ArrowRight, Clock } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/donor/track/$id")({
@@ -135,7 +135,22 @@ function Track() {
             </div>
           </div>
 
-          {currentRole === "donor" && (donation.status === "NGO_ACCEPTED" || donation.status === "PACKAGING_IN_PROGRESS") && (
+          {currentRole === "donor" && (donation.status === "RESERVED" || donation.status === "PENDING_NGO_RESPONSE") && (
+            <Card className="mt-6 border-indigo-200 bg-indigo-50/50 dark:border-indigo-900/50 dark:bg-indigo-950/30 p-6">
+              <div className="flex items-center gap-3 text-indigo-700 dark:text-indigo-300 font-bold text-lg">
+                <Clock className="h-6 w-6 animate-pulse" />
+                Reserved — Waiting for NGO Response
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Your donation has been reserved for <strong className="text-foreground">{donation.ngoName}</strong>. The NGO has 24 hours to confirm. If they reject or timeout, our AI automatically offers the reservation to the next best NGO.
+              </p>
+              <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/40 px-3 py-1.5 rounded-md w-fit">
+                <span>⏱ Estimated response window: within 24 hours</span>
+              </div>
+            </Card>
+          )}
+
+          {currentRole === "donor" && (donation.status === "MATCHED" || donation.status === "NGO_ACCEPTED" || donation.status === "PACKAGING_IN_PROGRESS") && (
             <Card className="mt-6 border-primary/20 bg-primary/5 p-6">
               <h3 className="font-semibold text-primary">
                 {donation.status === "PACKAGING_IN_PROGRESS"

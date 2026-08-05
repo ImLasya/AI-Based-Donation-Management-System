@@ -52,8 +52,15 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
   admin: [
     { label: "Dashboard", to: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "User Management", to: "/admin/users", icon: Users },
     { label: "Manage NGOs", to: "/admin/ngos", icon: ShieldCheck },
-    { label: "Analytics", to: "/admin/analytics", icon: BarChart3 },
+    { label: "Donation Pipeline", to: "/admin/donations", icon: Boxes },
+    { label: "AI Monitoring", to: "/admin/ai-monitoring", icon: Activity },
+    { label: "Notifications", to: "/admin/notifications", icon: Bell },
+    { label: "Demand Analytics", to: "/admin/demands", icon: BarChart3 },
+    { label: "Volunteers", to: "/admin/volunteers", icon: HeartHandshake },
+    { label: "Reports", to: "/admin/reports", icon: ClipboardList },
+    { label: "Settings", to: "/admin/settings", icon: User },
     { label: "System Health", to: "/admin/system-health", icon: Activity },
   ],
 };

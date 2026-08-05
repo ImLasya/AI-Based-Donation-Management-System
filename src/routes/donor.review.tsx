@@ -262,7 +262,7 @@ function Review() {
                   const data = await res.json();
                   setDraft({ donationId: data.donation_id });
                   toast.success("Items confirmed and saved!");
-                  navigate({ to: "/donor/matches" });
+                  navigate({ to: "/donor/matches", search: { donation_id: String(data.donation_id) } });
                 } catch (err) {
                   console.error(err);
                   toast.error(err instanceof Error ? err.message : "Failed to confirm items.");

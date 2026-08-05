@@ -34,7 +34,7 @@ function MatchDetail() {
           title="Match not found"
           action={
             <Button asChild>
-              <Link to="/donor/matches">Back to matches</Link>
+              <Link to="/donor/matches" search={{}}>Back to matches</Link>
             </Button>
           }
         />

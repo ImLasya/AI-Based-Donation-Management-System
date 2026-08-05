@@ -49,10 +49,10 @@ function Packaging() {
 
         if (trackRes.ok) {
           const trackData = await trackRes.json();
-          if (trackData.status === "NGO_ACCEPTED" || trackData.status === "PACKAGING_IN_PROGRESS") {
+          if (trackData.status === "NGO_ACCEPTED" || trackData.status === "MATCHED" || trackData.status === "PACKAGING_IN_PROGRESS") {
             setAuthorized(true);
 
-            if (trackData.status === "NGO_ACCEPTED") {
+            if (trackData.status === "NGO_ACCEPTED" || trackData.status === "MATCHED") {
               await fetch(
                 `${import.meta.env.VITE_API_BASE_URL}/api/donations/${donationId}/start-packaging`,
                 {

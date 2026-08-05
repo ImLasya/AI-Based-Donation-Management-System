@@ -147,16 +147,6 @@ function Login() {
   const selectRole = (role: "donor" | "ngo" | "admin") => {
     setActiveRole(role);
     setErrors({});
-    if (role === "donor") {
-      setEmail("aarav@example.com");
-      setPassword("Donor@2026");
-    } else if (role === "ngo") {
-      setEmail("priya@hopefoundation.org");
-      setPassword("Ngo@2026");
-    } else if (role === "admin") {
-      setEmail("admin@donateai.org");
-      setPassword("Admin@2026");
-    }
   };
 
   // Load remembered email

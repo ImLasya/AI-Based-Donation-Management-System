@@ -2,7 +2,8 @@ import logging
 import asyncio
 import json
 from typing import List, Optional
-from datetime import date
+import datetime
+from datetime import date, timezone, timedelta
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from fastapi.responses import StreamingResponse
@@ -201,6 +202,117 @@ async def create_donation(
             detail="Failed to submit donation items."
         )
 
+def auto_reassign_reservation(db: Session, donation: models.Donation, current_ngo_user_id: int) -> bool:
+    """
+    Production-Grade Deferred Matching Auto-Reassignment Engine.
+    When an NGO rejects a donation or a reservation expires, automatically
+    finds the next highest ranked compatible NGO from the top match queue.
+    """
+    try:
+        past_requests = db.query(models.DonationRequest).filter(
+            models.DonationRequest.donation_id == donation.id
+        ).all()
+        attempted_ngo_ids = set([r.ngo_id for r in past_requests])
+        if current_ngo_user_id:
+            attempted_ngo_ids.add(current_ngo_user_id)
+
+        matches = db.query(models.DonationMatch).filter(
+            models.DonationMatch.donation_id == donation.id,
+            models.DonationMatch.status.in_(["ACTIVE", "NOTIFIED"]),
+            models.DonationMatch.final_score >= getattr(settings, 'MATCH_MIN_SCORE', 40.0)
+        ).order_by(models.DonationMatch.final_score.desc()).all()
+
+        next_match = None
+        for m in matches:
+            if m.ngo and m.ngo.user_id not in attempted_ngo_ids:
+                if m.demand and m.demand.status in ["OPEN", "PARTIALLY_FULFILLED"]:
+                    next_match = m
+                    break
+
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        if next_match and next_match.ngo:
+            next_ngo_user_id = next_match.ngo.user_id
+            expiry_utc = now_utc + datetime.timedelta(hours=24)
+            old_status = donation.status
+
+            donation.status = "RESERVED"
+            donation.reservation_status = "RESERVED"
+            donation.reservation_created_at = now_utc
+            donation.reservation_expiry = expiry_utc
+            donation.reservation_attempt = (donation.reservation_attempt or 1) + 1
+            donation.matched_ngo_id = next_ngo_user_id
+            donation.ngo_id = next_ngo_user_id
+            db.add(donation)
+
+            new_req = models.DonationRequest(
+                donation_id=donation.id,
+                donor_id=donation.donor_id,
+                ngo_id=next_ngo_user_id,
+                status="PENDING"
+            )
+            db.add(new_req)
+
+            next_ngo_name = next_match.ngo.organization_name if next_match.ngo else "NGO"
+            history = models.DonationStatusHistory(
+                donation_id=donation.id,
+                old_status=old_status,
+                new_status="RESERVED",
+                changed_by_user_id=donation.donor_id,
+                note=f"Automatically reassigned reservation to next top match: {next_ngo_name} (Attempt {donation.reservation_attempt})."
+            )
+            db.add(history)
+
+            donor_user = db.query(models.User).filter(models.User.id == donation.donor_id).first()
+            if donor_user and donor_user.inapp_notifications_enabled:
+                db.add(models.Notification(
+                    user_id=donation.donor_id,
+                    title="Reassigned to Next Best NGO",
+                    message=f"Your donation DON-{donation.id} has been automatically reserved for {next_ngo_name}.",
+                    type="REQUEST",
+                    related_request_id=donation.id
+                ))
+
+            db.add(models.Notification(
+                user_id=next_ngo_user_id,
+                title="New Donation Request Received",
+                message=f"You have received a new compatible donation request for DON-{donation.id}.",
+                type="REQUEST",
+                related_request_id=donation.id
+            ))
+            db.commit()
+            return True
+        else:
+            old_status = donation.status
+            donation.status = "WAITING_FOR_MATCH"
+            donation.reservation_status = "NONE"
+            donation.ngo_id = None
+            donation.matched_ngo_id = None
+            db.add(donation)
+
+            db.add(models.DonationStatusHistory(
+                donation_id=donation.id,
+                old_status=old_status,
+                new_status="WAITING_FOR_MATCH",
+                changed_by_user_id=donation.donor_id,
+                note="All candidate NGO reservations were exhausted. Status set to WAITING_FOR_MATCH."
+            ))
+
+            donor_user = db.query(models.User).filter(models.User.id == donation.donor_id).first()
+            if donor_user and donor_user.inapp_notifications_enabled:
+                db.add(models.Notification(
+                    user_id=donation.donor_id,
+                    title="Matching Status Update",
+                    message=f"No remaining NGO matches available for DON-{donation.id}. Re-entering matching pool.",
+                    type="REQUEST",
+                    related_request_id=donation.id
+                ))
+            db.commit()
+            return False
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error in auto_reassign_reservation: {e}")
+        return False
+
 # 2. Create Request to selected NGO
 @router.post("/{donation_id}/requests", response_model=dict)
 async def send_ngo_request(
@@ -228,11 +340,16 @@ async def send_ngo_request(
     if donation.donor_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not own this donation record.")
 
-    # Verify NGO exists and fetch tenant context
+    # Verify NGO exists and fetch tenant context (supports User.id or NGOProfile.id)
     ngo_user = db.query(models.User).filter(
         models.User.id == payload.ngo_id,
         models.User.role == models.UserRole.NGO
     ).first()
+    if not ngo_user:
+        profile = db.query(models.NGOProfile).filter(models.NGOProfile.id == payload.ngo_id).first()
+        if profile:
+            ngo_user = db.query(models.User).filter(models.User.id == profile.user_id).first()
+
     if not ngo_user or not ngo_user.ngo_profile:
         raise HTTPException(status_code=400, detail="Selected NGO profile does not exist.")
 
@@ -251,12 +368,15 @@ async def send_ngo_request(
     if not match_rec:
         raise HTTPException(status_code=400, detail="No matching demand record exists for this NGO.")
 
-    # Validate that the NGO demand is still OPEN
+    # Validate that the NGO demand is still OPEN or PARTIALLY_FULFILLED
     demand = db.query(models.NGODemand).filter(models.NGODemand.id == match_rec.demand_id).first()
-    if not demand or demand.status != "OPEN":
-        raise HTTPException(status_code=400, detail="The matching NGO demand is no longer open.")
+    if not demand or demand.status in ["FULFILLED", "CLOSED"]:
+        match_rec.status = "EXPIRED"
+        db.add(match_rec)
+        db.commit()
+        MatchingService.run_matching(db, donation)
+        raise HTTPException(status_code=400, detail="This NGO demand has been fulfilled or closed. We have updated your matches list with remaining open demands.")
 
-    # Constraint 7: Check if there is already an active pending request for this donation
     active_request = db.query(models.DonationRequest).filter(
         models.DonationRequest.donation_id == donation_id,
         models.DonationRequest.status == "PENDING"
@@ -265,9 +385,17 @@ async def send_ngo_request(
         raise HTTPException(status_code=400, detail="An active pending request already exists for this donation.")
 
     try:
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        expiry_utc = now_utc + datetime.timedelta(hours=24)
+
         old_status = donation.status
-        donation.status = "PENDING_NGO_RESPONSE"
+        donation.status = "RESERVED"
+        donation.reservation_status = "RESERVED"
+        donation.reservation_created_at = now_utc
+        donation.reservation_expiry = expiry_utc
+        donation.matched_ngo_id = payload.ngo_id
         donation.ngo_id = payload.ngo_id
+        donation.reservation_attempt = 1
 
         # Mark selected match as SELECTED
         match_rec.status = "SELECTED"
@@ -286,9 +414,9 @@ async def send_ngo_request(
         history = models.DonationStatusHistory(
             donation_id=donation_id,
             old_status=old_status,
-            new_status="PENDING_NGO_RESPONSE",
+            new_status="RESERVED",
             changed_by_user_id=current_user.id,
-            note=f"Request sent to NGO {ngo_user.ngo_profile.organization_name}."
+            note=f"Reservation requested for NGO {ngo_user.ngo_profile.organization_name} (24h response window)."
         )
         db.add(history)
 
@@ -339,20 +467,23 @@ async def accept_donation_request(
         raise HTTPException(status_code=404, detail="Associated donation record not found.")
 
     try:
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
         req.status = "ACCEPTED"
         old_status = donation.status
-        donation.status = "NGO_ACCEPTED"
+        donation.status = "MATCHED"
+        donation.reservation_status = "ACCEPTED"
+        donation.response_at = now_utc
 
         # Concurrency guard: check duplicate history
         last_history = db.query(models.DonationStatusHistory).filter(
             models.DonationStatusHistory.donation_id == donation.id
         ).order_by(models.DonationStatusHistory.created_at.desc()).first()
 
-        if not last_history or last_history.new_status != "NGO_ACCEPTED":
+        if not last_history or last_history.new_status != "MATCHED":
             history = models.DonationStatusHistory(
                 donation_id=donation.id,
                 old_status=old_status,
-                new_status="NGO_ACCEPTED",
+                new_status="MATCHED",
                 changed_by_user_id=current_user.id,
                 note="Request accepted by NGO. Packaging unlocked."
             )
@@ -433,83 +564,20 @@ async def reject_donation_request(
         raise HTTPException(status_code=404, detail="Associated donation record not found.")
 
     try:
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
         req.status = "REJECTED"
-        old_status = donation.status
-        ngo_name = current_user.ngo_profile.organization_name if current_user.ngo_profile else "NGO"
-
-        # Check other active matches (Safeguard 2 / Intelligent Rejection Fallback)
-        active_matches = db.query(models.DonationMatch).filter(
-            models.DonationMatch.donation_id == donation.id,
-            models.DonationMatch.ngo_id != current_user.ngo_profile.id, # other than this NGO
-            models.DonationMatch.status.in_(["ACTIVE", "NOTIFIED"]),
-            models.DonationMatch.final_score >= settings.MATCH_MIN_SCORE
-        ).count()
-
-        if active_matches > 0:
-            target_status = "ITEMS_SUBMITTED"
-            note = f"Request declined by {ngo_name}. Status reset to ITEMS_SUBMITTED because {active_matches} other matches are available."
-        else:
-            target_status = "WAITING_FOR_MATCH"
-            note = f"Request declined by {ngo_name}. Status reset to WAITING_FOR_MATCH as no other active matches are available."
-
-        donation.status = target_status
-        donation.ngo_id = None
-
-        # Concurrency guard: check duplicate history
-        last_history = db.query(models.DonationStatusHistory).filter(
-            models.DonationStatusHistory.donation_id == donation.id
-        ).order_by(models.DonationStatusHistory.created_at.desc()).first()
-
-        if not last_history or last_history.new_status != target_status:
-            history = models.DonationStatusHistory(
-                donation_id=donation.id,
-                old_status=old_status,
-                new_status=target_status,
-                changed_by_user_id=current_user.id,
-                note=note
-            )
-            db.add(history)
-
-        # Notify Donor
-        donor_user = db.query(models.User).filter(models.User.id == req.donor_id).first()
-        items_summary = ", ".join([f"{it.item_name} (x{it.quantity})" for it in donation.items])
-        
-        if donor_user and donor_user.inapp_notifications_enabled:
-            notification = models.Notification(
-                user_id=req.donor_id,
-                title="Donation Request Declined",
-                message=f"{ngo_name} could not accept your donation containing {items_summary}. Please select another matched NGO.",
-                type="REJECT",
-                related_request_id=donation.id
-            )
-            db.add(notification)
-            
+        donation.reservation_status = "REJECTED"
+        donation.response_at = now_utc
+        db.add(req)
         db.commit()
 
-        # Asynchronously send email notification after commit
-        if donor_user and donor_user.email_notifications_enabled:
-            def send_email_task():
-                items_li_html = "".join([f"<li>{it.item_name} (x{it.quantity})</li>" for it in donation.items])
-                replacements = {
-                    "donor_name": donor_user.donor_profile.full_name if donor_user.donor_profile else "Donor",
-                    "ngo_name": ngo_name,
-                    "items_list": items_li_html,
-                    "action_url": f"{getattr(settings, 'FRONTEND_URL', 'http://localhost:8080')}/donor/matches"
-                }
-                html_body = EmailService.load_template("donation_rejected.html", replacements)
-                text_fallback = (
-                    f"Your donation request containing {items_summary} was declined by {ngo_name}. "
-                    f"We have returned it to matching so you can select another NGO."
-                )
-                EmailService.send_html_email(
-                    to_email=donor_user.email,
-                    subject="Donation Request Update - Donate",
-                    html_body=html_body,
-                    text_fallback=text_fallback
-                )
-            background_tasks.add_task(send_email_task)
-
-        return {"message": "Donation request rejected."}
+        # Production-Grade Deferred Matching: auto-reassign reservation to next best NGO
+        reassigned = auto_reassign_reservation(db, donation, current_user.id)
+        return {
+            "message": "Donation request rejected.",
+            "reassigned": reassigned,
+            "current_status": donation.status
+        }
 
     except Exception as e:
         db.rollback()
@@ -534,7 +602,7 @@ async def start_packaging(
         raise HTTPException(status_code=403, detail="Access denied. You do not own this donation.")
 
     # Guard: must be accepted by NGO
-    if donation.status != "NGO_ACCEPTED":
+    if donation.status not in ["MATCHED", "NGO_ACCEPTED", "PACKAGING_IN_PROGRESS"]:
         raise HTTPException(status_code=400, detail="Cannot start packaging before NGO accept.")
 
     try:
@@ -574,8 +642,8 @@ async def complete_packaging(
     if donation.donor_id != current_user.id:
         raise HTTPException(status_code=403, detail="Access denied.")
 
-    # Guard: Packaging is only allowed when status is accepted or packaging in progress
-    if donation.status not in ["NGO_ACCEPTED", "PACKAGING_IN_PROGRESS"]:
+    # Guard: Packaging is only allowed when status is matched, accepted, or packaging in progress
+    if donation.status not in ["MATCHED", "NGO_ACCEPTED", "PACKAGING_IN_PROGRESS"]:
         raise HTTPException(
             status_code=400,
             detail="Packaging is only allowed after NGO accepts request."
@@ -1041,6 +1109,8 @@ async def track_donation(
         "DRAFT": "Submitted",
         "ITEMS_SUBMITTED": items_lbl,
         "WAITING_FOR_MATCH": "Waiting for NGO Match",
+        "RESERVED": "Reserved",
+        "MATCHED": "Request Accepted by NGO",
         "EXPIRED": "Expired",
         "PENDING_NGO_RESPONSE": "Awaiting NGO Response",
         "NGO_ACCEPTED": "Accepted by NGO",
@@ -1075,7 +1145,7 @@ async def track_donation(
         })
 
     # Add future steps
-    workflow_steps = ["ITEMS_SUBMITTED", "PENDING_NGO_RESPONSE", "NGO_ACCEPTED", "PACKAGING_IN_PROGRESS", "READY_FOR_PICKUP", "PICKUP_SCHEDULED", "COLLECTED", "DELIVERED", "ACKNOWLEDGED"]
+    workflow_steps = ["ITEMS_SUBMITTED", "RESERVED", "MATCHED", "PACKAGING_IN_PROGRESS", "READY_FOR_PICKUP", "PICKUP_SCHEDULED", "COLLECTED", "DELIVERED", "ACKNOWLEDGED"]
     current_idx = workflow_steps.index(donation.status) if donation.status in workflow_steps else 0
 
     for i in range(current_idx + 1, len(workflow_steps)):
@@ -1284,6 +1354,10 @@ async def get_ngo_matches(
         if not ngo_profile:
             continue
 
+        # Exclude matches if the demand is already FULFILLED or CLOSED
+        if m.demand and m.demand.status in ["FULFILLED", "CLOSED"]:
+            continue
+
         # Parse match explanation JSON
         try:
             explanation = json.loads(m.match_explanation)
@@ -1438,7 +1512,7 @@ async def get_my_demands(
             "description": d.description or "",
             "city": d.city or "",
             "priority": d.priority.capitalize(),
-            "status": "Active" if d.status == "OPEN" else "Paused",
+            "status": "Fulfilled" if d.status == "FULFILLED" else ("Closed" if d.status == "CLOSED" else ("Active" if d.status in ["OPEN", "PARTIALLY_FULFILLED"] else "Paused")),
             "db_status": d.status,
             "expiryDate": d.needed_by_date.strftime("%Y-%m-%d") if d.needed_by_date else "—",
             "createdAt": d.created_at.strftime("%Y-%m-%d") if d.created_at else "—",
@@ -1794,6 +1868,48 @@ async def acknowledge_receipt(
                 note="NGO acknowledged receipt of all items."
             )
             db.add(history)
+
+        # Update matching NGO demand fulfillment & close demand if fully met
+        matches = db.query(models.DonationMatch).filter(models.DonationMatch.donation_id == donation.id).all()
+        demand_ids = set([m.demand_id for m in matches if m.demand_id])
+
+        if not demand_ids and current_user.tenant_id:
+            ngo_demands = db.query(models.NGODemand).filter(
+                models.NGODemand.ngo_id == current_user.id,
+                models.NGODemand.status.in_(["OPEN", "PARTIALLY_FULFILLED"])
+            ).all()
+            demand_ids = set([d.id for d in ngo_demands])
+
+        for dem_id in demand_ids:
+            demand = db.query(models.NGODemand).filter(models.NGODemand.id == dem_id).first()
+            if not demand:
+                continue
+
+            # Update item quantities
+            for dem_item in demand.items:
+                for don_item in donation.items:
+                    d_norm = don_item.item_name.lower().strip()
+                    m_norm = dem_item.item_name.lower().strip()
+                    if d_norm in m_norm or m_norm in d_norm or don_item.category.lower().strip() == dem_item.category.lower().strip():
+                        dem_item.quantity_fulfilled = (dem_item.quantity_fulfilled or 0) + don_item.quantity
+                        db.add(dem_item)
+
+            db.flush()
+
+            # Check if demand requirements are fulfilled
+            total_req = sum(it.quantity_needed for it in demand.items) if demand.items else 0
+            total_ful = sum(it.quantity_fulfilled for it in demand.items) if demand.items else 0
+
+            if total_req > 0 and total_ful >= total_req:
+                demand.status = "FULFILLED"
+                db.add(demand)
+                # Expire matching records for this fulfilled demand so it is no longer shown to donors
+                db.query(models.DonationMatch).filter(
+                    models.DonationMatch.demand_id == demand.id
+                ).update({"status": "EXPIRED"}, synchronize_session=False)
+            elif total_ful > 0:
+                demand.status = "PARTIALLY_FULFILLED"
+                db.add(demand)
 
         # Notify Donor
         donor_user = db.query(models.User).filter(models.User.id == donation.donor_id).first()
@@ -2595,13 +2711,26 @@ class DonorImpactResponse(BaseModel):
     category_distribution: List[CategoryDistributionItem]
     achievements: List[AchievementResponse]
 
+ImpactSummaryResponse.model_rebuild()
+MonthlyDonationPoint.model_rebuild()
+CategoryDistributionItem.model_rebuild()
+AchievementResponse.model_rebuild()
+DonorImpactResponse.model_rebuild()
+
 QUALIFYING_IMPACT_STATUSES = {
+    "ITEMS_SUBMITTED",
+    "WAITING_FOR_MATCH",
+    "RESERVED",
+    "MATCHED",
     "NGO_ACCEPTED",
     "PACKAGING_IN_PROGRESS",
     "READY_FOR_PICKUP",
     "PICKUP_SCHEDULED",
+    "COLLECTED",
     "PICKUP_IN_PROGRESS",
-    "COMPLETED"
+    "DELIVERED",
+    "COMPLETED",
+    "ACKNOWLEDGED"
 }
 
 @router.get("/impact", response_model=DonorImpactResponse)

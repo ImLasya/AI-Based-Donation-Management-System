@@ -62,15 +62,15 @@ NON_DONATABLE_LABELS = {
 }
 
 DONATION_CATEGORY_MAP = {
-    "book": "Education", "notebook": "Education", "pen": "Education", "pencil": "Education", "ruler": "Education",
-    "tshirt": "Clothing", "shirt": "Clothing", "pants": "Clothing", "jeans": "Clothing", "shorts": "Clothing",
+    "book": "Education", "notebook": "Education", "textbook": "Education", "pen": "Education", "pencil": "Education", "ruler": "Education",
+    "tshirt": "Clothing", "t-shirt": "Clothing", "shirt": "Clothing", "pants": "Clothing", "jeans": "Clothing", "shorts": "Clothing",
     "jacket": "Clothing", "sweater": "Clothing", "hoodie": "Clothing", "dress": "Clothing", "skirt": "Clothing",
     "shoes": "Clothing", "slippers": "Clothing", "sandals": "Clothing", "socks": "Clothing", "cap": "Clothing",
     "bag": "Clothing", "backpack": "Clothing", "blanket": "Clothing", "towel": "Clothing",
     "laptop": "Electronics", "keyboard": "Electronics", "mouse": "Electronics", "monitor": "Electronics",
-    "phone": "Electronics", "charger": "Electronics", "headphones": "Electronics", "speaker": "Electronics", "tablet": "Electronics",
+    "phone": "Electronics", "cell phone": "Electronics", "mobile phone": "Electronics", "smartphone": "Electronics", "charger": "Electronics", "headphones": "Electronics", "speaker": "Electronics", "tablet": "Electronics", "tv": "Electronics",
     "chair": "Household", "table": "Household", "sofa": "Household", "fan": "Household", "bucket": "Household",
-    "bottle": "Household", "cup": "Household", "bowl": "Household", "spoon": "Household", "knife": "Household",
+    "bottle": "Household", "cup": "Household", "bowl": "Household", "spoon": "Household", "knife": "Household", "scissors": "Household", "scissor": "Household",
     "canned food": "Food", "biscuit packet": "Food",
     "teddy bear": "Toys", "toy car": "Toys", "sports ball": "Toys",
     "wheelchair": "Medical", "walking stick": "Medical", "crutches": "Medical"

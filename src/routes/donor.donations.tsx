@@ -158,20 +158,24 @@ function Donations() {
               <div className="flex items-center gap-4 sm:flex-col sm:items-end">
                 <span className="text-sm text-muted-foreground">{d.beneficiaries} helped</span>
                 <div className="flex gap-2">
-                  {d.status === "ITEMS_SUBMITTED" && d.has_available_matches && (
+                  {(d.status === "ITEMS_SUBMITTED" || d.status === "PENDING_MATCHING" || d.has_available_matches) ? (
                     <Button
                       onClick={() => {
                         setDraft({ donationId: Number(d.id) });
                       }}
                       asChild
                       size="sm"
-                      className="gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="gap-1 bg-teal-700 hover:bg-teal-800 text-white font-semibold"
                     >
-                      <Link to="/donor/matches">
+                      <Link to="/donor/matches" search={{ donation_id: String(d.id) }}>
                         Select NGO <ArrowRight className="h-4 w-4" />
                       </Link>
                     </Button>
-                  )}
+                  ) : d.status === "WAITING_FOR_MATCH" ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 border border-amber-500/20">
+                      Awaiting NGO Demand
+                    </span>
+                  ) : null}
                   <Button asChild size="sm" variant="outline" className="gap-1">
                     <Link to="/donor/track/$id" params={{ id: d.id }}>
                       Track <ArrowRight className="h-4 w-4" />

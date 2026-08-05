@@ -47,14 +47,14 @@ function Dashboard() {
     const loadDashboardData = async () => {
       setLoading(true);
       try {
-        const [impactData, listData, statsData] = await Promise.all([
+        const [impactResult, listResult, statsResult] = await Promise.allSettled([
           donationService.getImpactAnalytics(),
           donationService.list(),
           donationService.getDonorDashboardStats(),
         ]);
-        setImpact(impactData);
-        setDonations(listData);
-        setDbStats(statsData);
+        if (impactResult.status === "fulfilled") setImpact(impactResult.value);
+        if (listResult.status === "fulfilled") setDonations(listResult.value);
+        if (statsResult.status === "fulfilled") setDbStats(statsResult.value);
       } catch (err) {
         console.error("Failed to load donor dashboard database data:", err);
       } finally {
@@ -88,10 +88,10 @@ function Dashboard() {
 
   // Helper to determine the contextual action for a donation based on status
   const renderDonationAction = (d: any) => {
-    if (d.status === "ITEMS_SUBMITTED" || d.status === "WAITING_FOR_MATCH") {
+    if (d.status === "ITEMS_SUBMITTED" || d.status === "PENDING_MATCHING" || d.has_available_matches) {
       return (
         <Button asChild size="sm">
-          <Link to="/donor/matches">View Matches</Link>
+          <Link to="/donor/matches" search={{ donation_id: String(d.id) }}>View Matches</Link>
         </Button>
       );
     }

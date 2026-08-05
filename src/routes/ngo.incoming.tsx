@@ -170,6 +170,40 @@ function Incoming() {
       }
 
       toast.success("Receipt acknowledged! Final thank-you sent to donor.");
+
+      // Update local demands storage so fulfilled demands close immediately
+      try {
+        const stored = localStorage.getItem("da_demands");
+        if (stored) {
+          const list = JSON.parse(stored);
+          const targetDonation = donations.find((d) => String(d.id) === String(donationId));
+          const updated = list.map((dem: any) => {
+            if (targetDonation && targetDonation.items) {
+              const matchesItem = targetDonation.items.some((it: any) => {
+                const demName = (dem.itemName || dem.title || "").toLowerCase();
+                const itName = (it.item_name || it.name || "").toLowerCase();
+                return itName.includes(demName) || demName.includes(itName) || (it.category && dem.category && it.category.toLowerCase() === dem.category.toLowerCase());
+              });
+              if (matchesItem) {
+                const addQty = targetDonation.items.reduce((s: number, it: any) => s + (it.quantity || 1), 0);
+                const newFulfilled = (dem.quantityFulfilled || 0) + addQty;
+                const reqQty = dem.quantityRequired || 1;
+                const isFulfilled = newFulfilled >= reqQty;
+                return {
+                  ...dem,
+                  quantityFulfilled: newFulfilled,
+                  status: isFulfilled ? "Fulfilled" : "Partially Fulfilled",
+                };
+              }
+            }
+            return dem;
+          });
+          localStorage.setItem("da_demands", JSON.stringify(updated));
+        }
+      } catch (e) {
+        console.error("Error updating local demands:", e);
+      }
+
       fetchIncomingData();
     } catch (err) {
       console.error(err);
@@ -247,7 +281,7 @@ function Incoming() {
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          Incoming Requests ({requests.length})
+          Pending Match Requests ({requests.length})
         </button>
         <button
           onClick={() => setActiveTab("active")}
