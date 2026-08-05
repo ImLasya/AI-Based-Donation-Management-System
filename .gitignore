@@ -54,3 +54,20 @@ backend/runs/
 
 # Environment
 .env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Node
+node_modules/
+
+# Build folders
+.output/
+dist/
+build/
+
+# Environment files
+.env
+backend/.env
